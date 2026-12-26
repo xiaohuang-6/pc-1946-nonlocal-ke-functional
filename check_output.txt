@@ -1,0 +1,6 @@
+[T1 PASS] Lindhard high-freq exact w^0/w^2/w^4; large-q f_P->-3/5; eta_0=[0.623174709782724434582483232232489840582858426 +/- 5.50e-46]; eta_max=[0.937612143653014746387060364182024708051469559 +/- 7.32e-46]; max_SR_err=1.23e-49; Herglotz 27/27
+[T2 PASS] s_*=[0.833556559600964698436161470224219349140391792 +/- 5.38e-46]; eta_crit(0.999)=0.004695; 2102.06174 Im_ratio=-1, u_cross=0.72248817, u=10_ratio=191.575; 2201.03426 vW_r0_ratio=8
+[T3 PASS] O(q^4) plasmon match exact; GL(48) S_-1 err=2.63e-06, S_+1 err=2.63e-06; q_c/k_F=0.94538146; max |dw|(q/kF<=0.5)=0.7623 meV; Schur min_eig=-2.99e-14
+[T4 PASS] Na_8 live re-solve exact; 4/4 clusters (Na_8..Na_92) f-sum/Schur/OF-GS/alpha(0.5) PASS; pad=18/28 & M=24/48 PASS
+[MANIFEST PASS] 9 files SHA-256 and byte counts match
+ALL VERIFICATION CHECKS PASSED.
