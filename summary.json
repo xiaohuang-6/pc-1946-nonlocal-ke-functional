@@ -33,7 +33,11 @@
       "0.3": 0.00897309438486955,
       "0.5": 0.7623081740051777
     },
-    "schur_test_min_eig": -2.989711025226928e-14
+    "schur_test_min_eig": -2.989711025226928e-14,
+    "maxwell_energy_max_rel_drift": 3.892846213662556e-16,
+    "double_count_KH_drift": 0.02637035378987207,
+    "gauss_law_max_err": 1.9240674316017021e-13,
+    "quasistatic_dE_dt": 0.0
   },
   "clusters": {
     "Na_8": {
@@ -196,5 +200,22 @@
       }
     },
     "Na_8_OF_SH_exact_z0_schur_a03": 1388.181
+  },
+  "revision_2_audit": {
+    "coulomb_double_count_removed": true,
+    "em_field_energy": "1/(8*pi) * int(|E|^2 + |B|^2) dr (already contains (1/2)*int(n1 K_H n1) dr by Helmholtz decomposition)",
+    "xc_kernel_included_in_both_euler_and_energy": "symmetric time-independent K_xc (K_xc=0 in RPA/Hartree)",
+    "positivity_condition": "strictly positive-definite for K_xc >= 0, or whenever K_H + K_xc + f_TF + (1/9) D_W^* D_W > 0",
+    "quasistatic_formulation_stated": true,
+    "compensating_sign_slips_fixed": [
+      "Euler RHS coupling: +sum_j int (dt n1) beta_j eta_j (was -)",
+      "Euler RHS coupling: -(8/9) int (D_W dt n1) . g_W (was +)",
+      "TF memory RHS: -int (dt n1) beta_j eta_j (was +)",
+      "vW memory RHS: +(8/9) int (D_W dt n1) . g_W (was -)"
+    ],
+    "maxwell_energy_max_rel_drift": 3.892846213662556e-16,
+    "double_count_KH_drift": 0.02637035378987207,
+    "gauss_law_max_err": 1.9240674316017021e-13,
+    "quasistatic_dE_dt": 0.0
   }
 }

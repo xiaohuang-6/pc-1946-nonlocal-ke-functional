@@ -404,9 +404,205 @@ def verify_theorem3():
     v2 = rng.standard_normal(N - 1)
     assert abs(float(v2 @ (G @ v1) - (G.T @ v2) @ v1)) < 1e-12
 
+    # 3e. Symbolic & discrete numerical verification of Theorem 3(1) exact energy balance
+    # (coupled Maxwell + OF-SH-QHT + symmetric K_xc, zero Coulomb double counting, exact sign checks,
+    #  and equivalent quasistatic limit).
+    J_s, E_s, B_s, n1_s, dn1_s, K_H_s, K_xc_s, fTF_s = sp.symbols("J E B n1 dn1 K_H K_xc fTF")
+    beta_s, eta_s, u_s, svF_s, DW_s, gW_s, xiW_s, G_s = sp.symbols("beta eta u svF DW gW xiW G")
+    g0_s, gj_s, gW_d_s, Eext_s, n0_s = sp.symbols("gamma0 gammaj gammaW Eext n0")
+    # Energy rate from Euler inner product with J (using J*(-grad Phi) -> -dn1 * Phi):
+    dE_euler = (-J_s * E_s - J_s * Eext_s - dn1_s * (K_xc_s * n1_s + fTF_s * n1_s + sp.Rational(1, 9) * DW_s ** 2 * n1_s
+                - beta_s * eta_s + sp.Rational(8, 9) * DW_s * gW_s) - g0_s * J_s ** 2 / n0_s)
+    # Auxiliary pair (eta, u) inner product with (eta, u):
+    dE_tf = eta_s * (-beta_s * dn1_s) - gj_s * u_s ** 2
+    # Auxiliary pair (gW, xiW) inner product with (8/9)*(gW, xiW):
+    dE_vw = sp.Rational(8, 9) * (gW_s * (DW_s * dn1_s) - gW_d_s * xiW_s ** 2)
+    # Poynting theorem for self-consistent Maxwell fields (rho_e = -n1, J_e = -J):
+    dE_em = +J_s * E_s
+    # Move quadratic storage terms to LHS; exact balance residual must vanish identically:
+    d_storage = dn1_s * (K_xc_s * n1_s + fTF_s * n1_s + sp.Rational(1, 9) * DW_s ** 2 * n1_s)
+    dE_tot_sym = sp.expand(dE_euler + d_storage + dE_tf + dE_vw + dE_em)
+    expected_rhs = sp.expand(-J_s * Eext_s - g0_s * J_s ** 2 / n0_s - gj_s * u_s ** 2 - sp.Rational(8, 9) * gW_d_s * xiW_s ** 2)
+    assert sp.simplify(dE_tot_sym - expected_rhs) == 0, f"Energy balance mismatch: {dE_tot_sym - expected_rhs}"
+    # Regression check: adding double-counted (1/2) n1 K_H n1 leaves uncompensated +K_H*n1*dn1!
+    dE_double_counted = sp.expand(dE_tot_sym + dn1_s * K_H_s * n1_s)
+    assert sp.simplify(dE_double_counted - expected_rhs - K_H_s * n1_s * dn1_s) == 0
+    # Regression checks: verify the exact signs of the two previously compensating coupling terms
+    assert sp.simplify(sp.expand(dE_euler).coeff(eta_s) - (+beta_s * dn1_s)) == 0
+    assert sp.simplify(sp.expand(dE_tf).coeff(dn1_s) - (-beta_s * eta_s)) == 0
+    assert sp.simplify(sp.expand(dE_euler).coeff(gW_s) - (-sp.Rational(8, 9) * DW_s * dn1_s)) == 0
+    assert sp.simplify(sp.expand(dE_vw).coeff(dn1_s) - (+sp.Rational(8, 9) * DW_s * gW_s)) == 0
+
+    # Discrete inhomogeneous periodic 1D Maxwell + OF-SH-QHT + negative ALDA-like K_xc test
+    Np = 16
+    dxp = 0.5
+    xp = np.arange(Np) * dxp
+    Lp = Np * dxp
+    c_light = 137.035999
+    n0p = 0.004 + 0.002 * np.cos(2.0 * np.pi * xp / Lp)
+    vFp = (3.0 * np.pi ** 2 * n0p) ** (1.0 / 3.0)
+    fTFp = np.pi ** 2 / vFp
+    # Exact Dirac exchange kernel f_x(n_0) = -(1/3)*(3/pi)^(1/3)*n_0^(-2/3) < 0 pointwise
+    fxcp = -(1.0 / 3.0) * (3.0 / np.pi) ** (1.0 / 3.0) * n0p ** (-2.0 / 3.0)
+    # Periodic forward difference D: (Df)_i = (f_{i+1} - f_i)/dx (so -D^T acts as div)
+    Dp = (-np.eye(Np) + np.roll(np.eye(Np), 1, axis=1)) / dxp
+    # Exact periodic zero-mean Coulomb matrix K_H = 4*pi * (D^T D)^+
+    kp = 2.0 * np.pi * np.fft.fftfreq(Np, d=dxp)
+    lap_eigs = (2.0 * (1.0 - np.cos(kp * dxp))) / dxp ** 2
+    inv_lap = np.zeros_like(lap_eigs)
+    nz = lap_eigs > 1e-12
+    inv_lap[nz] = 4.0 * np.pi / lap_eigs[nz]
+    KH_p = np.fft.ifft(inv_lap[:, None] * np.fft.fft(np.eye(Np), axis=0), axis=0).real
+    KH_p = 0.5 * (KH_p + KH_p.T)
+    Kxc_p = np.diag(fxcp)
+    # Verify exact periodic Poisson identity: D^T D K_H = 4*pi * P_0 (zero-mean projector)
+    P0 = np.eye(Np) - np.ones((Np, Np)) / Np
+    assert np.linalg.norm((Dp.T @ Dp) @ KH_p - 4.0 * np.pi * P0) < 1e-11
+    # Periodic DW and G operators with exact discrete adjoints
+    sqn_p = np.sqrt(n0p)
+    n_mid = 0.5 * (n0p + np.roll(n0p, -1))
+    vF_mid = 0.5 * (vFp + np.roll(vFp, -1))
+    cW_p = math.sqrt(0.9)
+    DW_p = 0.5 * np.diag(np.sqrt(n_mid)) @ Dp @ np.diag(1.0 / n0p)
+    G_p = cW_p * np.diag(np.sqrt(vF_mid)) @ Dp @ np.diag(np.sqrt(vFp))
+    # Static stiffness positive-definite check despite f_xc < 0 pointwise
+    stiff = KH_p + Kxc_p + np.diag(fTFp) + (1.0 / 9.0) * (DW_p.T @ DW_p)
+    assert np.min(np.linalg.eigvalsh(0.5 * (stiff + stiff.T))) > 0.0
+    # Build coupled Maxwell + OF-SH-QHT state y = [n1, Jx, Jy, Ex, Ey, Bz, eta1, u1, eta2, u2, gW, xiW]
+    s_two = (0.35, 0.80)
+    w_two = (0.50, 0.30)
+    beta_two = [np.sqrt(wj * fTFp) for wj in w_two]
+
+    def build_rhs_mat(g0=0.0, gj=0.0, gW_d=0.0, quasistatic=False):
+        dim = 12 * Np
+        A = np.zeros((dim, dim))
+        # slices
+        sn1, sJx, sJy, sEx, sEy, sBz = [slice(k * Np, (k + 1) * Np) for k in range(6)]
+        se1, su1, se2, su2, sgW, sxi = [slice(k * Np, (k + 1) * Np) for k in range(6, 12)]
+        # dn1/dt = D^T Jx
+        A[sn1, sJx] = Dp.T
+        # dJx/dt = n0 * (-Ex - D(Kxc n1 + fTF n1 + 1/9 DW^T DW n1 - b1 eta1 - b2 eta2 + 8/9 DW^T gW)) - g0 Jx
+        if quasistatic:
+            A[sJx, sn1] = -n0p[:, None] * (Dp @ (KH_p + Kxc_p + np.diag(fTFp) + (1.0 / 9.0) * (DW_p.T @ DW_p)))
+        else:
+            A[sJx, sEx] = -np.diag(n0p)
+            A[sJx, sn1] = -n0p[:, None] * (Dp @ (Kxc_p + np.diag(fTFp) + (1.0 / 9.0) * (DW_p.T @ DW_p)))
+        A[sJx, se1] = +n0p[:, None] * (Dp @ np.diag(beta_two[0]))
+        A[sJx, se2] = +n0p[:, None] * (Dp @ np.diag(beta_two[1]))
+        A[sJx, sgW] = -(8.0 / 9.0) * n0p[:, None] * (Dp @ DW_p.T)
+        A[sJx, sJx] = -g0 * np.eye(Np)
+        if not quasistatic:
+            # dJy/dt = -n0 Ey - g0 Jy; dEx/dt = 4*pi Jx; dEy/dt = -c D Bz + 4*pi Jy; dBz/dt = +c D^T Ey
+            A[sJy, sEy] = -np.diag(n0p)
+            A[sJy, sJy] = -g0 * np.eye(Np)
+            A[sEx, sJx] = 4.0 * np.pi * np.eye(Np)
+            A[sEy, sBz] = -c_light * Dp
+            A[sEy, sJy] = 4.0 * np.pi * np.eye(Np)
+            A[sBz, sEy] = +c_light * Dp.T
+        # Memory pairs: dn1/dt = D^T Jx
+        for sj, bj, se, su in ((s_two[0], beta_two[0], se1, su1), (s_two[1], beta_two[1], se2, su2)):
+            A[se, sJx] = -bj[:, None] * Dp.T
+            A[se, su] = Dp.T @ np.diag(sj * vFp)
+            A[su, se] = -np.diag(sj * vFp) @ Dp
+            A[su, su] = -gj * np.eye(Np)
+        # vW memory pair
+        A[sgW, sJx] = DW_p @ Dp.T
+        A[sgW, sxi] = -G_p
+        A[sxi, sgW] = G_p.T
+        A[sxi, sxi] = -gW_d * np.eye(Np)
+        return A
+
+    # Build energy metric matrix M_E (E = 0.5 * y^T M_E y * dx)
+    def build_metric(quasistatic=False, double_count_KH=False):
+        dim = 12 * Np
+        M = np.zeros((dim, dim))
+        sn1, sJx, sJy, sEx, sEy, sBz = [slice(k * Np, (k + 1) * Np) for k in range(6)]
+        se1, su1, se2, su2, sgW, sxi = [slice(k * Np, (k + 1) * Np) for k in range(6, 12)]
+        M[sn1, sn1] = Kxc_p + np.diag(fTFp) + (1.0 / 9.0) * (DW_p.T @ DW_p)
+        if quasistatic or double_count_KH:
+            M[sn1, sn1] += KH_p
+        M[sJx, sJx] = np.diag(1.0 / n0p)
+        if not quasistatic:
+            M[sJy, sJy] = np.diag(1.0 / n0p)
+            M[sEx, sEx] = np.eye(Np) / (4.0 * np.pi)
+            M[sEy, sEy] = np.eye(Np) / (4.0 * np.pi)
+            M[sBz, sBz] = np.eye(Np) / (4.0 * np.pi)
+        for s_ in (se1, su1, se2, su2):
+            M[s_, s_] = np.eye(Np)
+        M[sgW, sgW] = (8.0 / 9.0) * np.eye(Np)
+        M[sxi, sxi] = (8.0 / 9.0) * np.eye(Np)
+        return M * dxp
+
+    # Verify exact skew-symmetry of M_E A (conservative) and exact dissipation rate (dissipative)
+    A_cons = build_rhs_mat()
+    M_true = build_metric()
+    M_dbl = build_metric(double_count_KH=True)
+    # Build random state satisfying Gauss's law -D^T Ex = -4*pi n1 (zero-mean n1)
+    n1_0 = rng.standard_normal(Np)
+    n1_0 -= np.mean(n1_0)
+    Ex_0 = Dp @ (KH_p @ n1_0)
+    assert np.linalg.norm(-Dp.T @ Ex_0 + 4.0 * np.pi * n1_0) < 1e-12
+    # Check Helmholtz split: 0.5*||Ex||^2/(4*pi) == 0.5*n1^T K_H n1 identically!
+    e_long = 0.5 * float(Ex_0 @ Ex_0) / (4.0 * np.pi) * dxp
+    e_kh = 0.5 * float(n1_0 @ (KH_p @ n1_0)) * dxp
+    assert abs(e_long - e_kh) < 1e-12 * max(1.0, e_kh)
+    y0 = np.zeros(12 * Np)
+    y0[0:Np] = n1_0
+    y0[Np:2 * Np] = rng.standard_normal(Np) * 0.01
+    y0[2 * Np:3 * Np] = rng.standard_normal(Np) * 0.01
+    y0[3 * Np:4 * Np] = Ex_0
+    y0[4 * Np:5 * Np] = rng.standard_normal(Np) * 0.05
+    y0[5 * Np:6 * Np] = rng.standard_normal(Np) * 0.05
+    y0[6 * Np:12 * Np] = rng.standard_normal(6 * Np) * 0.02
+    # Check instantaneous dE/dt == 0 (true) vs == n1^T K_H dn1 (double-counted!)
+    dy0 = A_cons @ y0
+    dE_true_inst = float(y0 @ (M_true @ dy0))
+    dE_dbl_inst = float(y0 @ (M_dbl @ dy0))
+    expected_dbl_rate = float(n1_0 @ (KH_p @ dy0[0:Np])) * dxp
+    assert abs(dE_true_inst) < 1e-13, f"True Maxwell energy rate != 0: {dE_true_inst}"
+    assert abs(expected_dbl_rate) > 1e-3, "Double-count test degenerate"
+    assert abs(dE_dbl_inst - expected_dbl_rate) < 1e-13, f"Double-count rate mismatch: {dE_dbl_inst} vs {expected_dbl_rate}"
+    # Check 30 steps of Crank-Nicolson midpoint integration (exact invariant preservation)
+    dt_p = 0.002
+    I_dim = np.eye(12 * Np)
+    step_mat = np.linalg.solve(I_dim - 0.5 * dt_p * A_cons, I_dim + 0.5 * dt_p * A_cons)
+    y = y0.copy()
+    E0_true = 0.5 * float(y @ (M_true @ y))
+    E0_dbl = 0.5 * float(y @ (M_dbl @ y))
+    assert E0_true > 0.0
+    max_dE_rel = 0.0
+    max_dbl_drift = 0.0
+    max_gauss_err = 0.0
+    for _ in range(30):
+        y = step_mat @ y
+        Et = 0.5 * float(y @ (M_true @ y))
+        Ed = 0.5 * float(y @ (M_dbl @ y))
+        max_dE_rel = max(max_dE_rel, abs(Et - E0_true) / E0_true)
+        max_dbl_drift = max(max_dbl_drift, abs(Ed - E0_dbl))
+        max_gauss_err = max(max_gauss_err, float(np.linalg.norm(-Dp.T @ y[3 * Np:4 * Np] + 4.0 * np.pi * y[0:Np])))
+    assert max_dE_rel < 1e-12, f"Maxwell energy drift: {max_dE_rel}"
+    assert max_gauss_err < 1e-11, f"Gauss law drift: {max_gauss_err}"
+    assert max_dbl_drift > 1e-4, f"Double-counted energy unexpectedly conserved: {max_dbl_drift}"
+    # Check dissipative exact rate
+    g0_t, gj_t, gWd_t = 0.12, 0.25, 0.30
+    A_diss = build_rhs_mat(g0=g0_t, gj=gj_t, gW_d=gWd_t)
+    dy_d = A_diss @ y0
+    dE_diss = float(y0 @ (M_true @ dy_d))
+    diss_exp = -dxp * float(
+        g0_t * np.sum((y0[Np:2 * Np] ** 2 + y0[2 * Np:3 * Np] ** 2) / n0p)
+        + gj_t * np.sum(y0[7 * Np:8 * Np] ** 2 + y0[9 * Np:10 * Np] ** 2)
+        + (8.0 / 9.0) * gWd_t * np.sum(y0[11 * Np:12 * Np] ** 2)
+    )
+    assert abs(dE_diss - diss_exp) < 1e-13 and dE_diss < 0.0
+    # Check equivalent quasistatic formulation (no EM field energy, K_H + K_xc in both Euler and energy)
+    A_qs = build_rhs_mat(quasistatic=True)
+    M_qs = build_metric(quasistatic=True)
+    dE_qs_inst = float(y0 @ (M_qs @ (A_qs @ y0)))
+    assert abs(dE_qs_inst) < 1e-13, f"Quasistatic energy rate != 0: {dE_qs_inst}"
+
     print(f"[T3 PASS] O(q^4) plasmon match exact; GL(48) S_-1 err={errs[48][0]:.2e}, S_+1 err={errs[48][1]:.2e}; "
           f"q_c/k_F={mp.nstr(qc/kF_val, 8)}; max |dw|(q/kF<=0.5)={max(d_mev.values()):.4f} meV; "
-          f"Schur min_eig={min_eig:.2e}")
+          f"Schur min_eig={min_eig:.2e}; E_cons rel_drift={max_dE_rel:.2e}, dbl_cnt_drift={max_dbl_drift:.2e}, qs_dE={abs(dE_qs_inst):.2e}")
     return {
         "gl48_S_m1_err": errs[48][0],
         "gl48_S_p1_err": errs[48][1],
@@ -415,6 +611,10 @@ def verify_theorem3():
         "na_qc_a0inv": float(qc),
         "na_wp_diff_meV_0p1_0p3_0p5": d_mev,
         "schur_test_min_eig": min_eig,
+        "maxwell_energy_max_rel_drift": max_dE_rel,
+        "double_count_KH_drift": max_dbl_drift,
+        "gauss_law_max_err": max_gauss_err,
+        "quasistatic_dE_dt": abs(dE_qs_inst),
     }
 
 
