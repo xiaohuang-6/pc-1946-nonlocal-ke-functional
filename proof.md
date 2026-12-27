@@ -223,7 +223,7 @@ To directly address the open finite-metal benchmark identified in `#7030`, we so
 |  | Static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ | 3.50 | 1.00 | 3.04 | 1.08 | 8573.5 | 38.19 |
 |  | Static $\mathrm{TF}+1\mathrm{vW}$ | 2.80 | 0.85 | 3.26 | 0.71 | 3208.7 | 38.17 |
 |  | Static $\frac{9}{5}\mathrm{TF}+1\mathrm{vW}$ | 2.90 | 0.90 | 3.35 | 0.71 | 3004.6 | 38.02 |
-|  | **`OF-SH-QHT` (ours)** | 3.10 | 1.10 | 3.31 | 0.84 | 3496.5 | 37.97 |
+|  | **`OF-SH-QHT` (ours)** | 3.10 | 1.10 | 3.31 | 0.845 | 3496.5 | 37.97 |
 | $\mathrm{Na}_{92}$ (18.06, 0.72 eV) | **TDKS-ALDA (ref)** | 3.00 | 0.50 | 3.26 | 0.67 | 7285.4 | 88.02 |
 |  | Static TF | 3.20 | 0.25 | 3.11 | 1.08 | 18703.3 | 87.48 |
 |  | Static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ | 3.60 | 0.95 | 3.15 | 0.97 | 13378.4 | 87.80 |
@@ -258,6 +258,59 @@ To directly address the open finite-metal benchmark identified in `#7030`, we so
 
 *(All four KS-LDA ground states converged via Anderson mixing to $\|\Delta n\|_\infty < 10^{-11}$, with exact discrete $f$-sum checks verified in `verify.py`. Note that `OF-SH-QHT` uses **zero** fitted parameters across all four cluster sizes — in sharp contrast to `arXiv:2201.03426v3`, which fits $A(N_e)$, $\lambda_w$, and $r_q$.)*
 
+### 5.4 Zero-Frequency ($\omega=0$) Polarizability Audit and Broadening Sensitivity
+
+Evaluating the exact cluster code (`compute_clusters.py`) at $\omega=0$ and $\omega=0.5\,\mathrm{eV}$ with both $\eta=0.15\,\mathrm{eV}$ and $\eta=0.0001\,\mathrm{eV}$ broadening on KS-LDA densities (plus the purely orbital-free $\lambda_W=1.0$ ground state for comparison) shows that the close agreement of $\operatorname{Re}\alpha(0.5\,\mathrm{eV})$ ($-4.9\%$ to $+2.8\%$ on KS densities; $-4.3\%$ to $+2.5\%$ on pure OF $\lambda_W=1.0$ densities) is **specific to $\omega=0.5\,\mathrm{eV}$ and $\eta=0.15\,\mathrm{eV}$**:
+
+| Cluster | $(\omega, \eta)$ (eV) | TDKS-ALDA ($a_0^3$) | Static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ ($a_0^3$, %) | Static $\mathrm{TF}+1\mathrm{vW}$ ($a_0^3$, %) | `OF-SH-QHT` KS ($a_0^3$, %) | $\operatorname{Im}\alpha_{\mathrm{OF\text{-}SH}}$ / $\operatorname{Im}\alpha_{\mathrm{TDKS}}$ | Pure OF $\lambda_W=1.0$ ($a_0^3$, %) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| $\mathrm{Na}_{8}$ | (0.0, 0.15) | 717.4 | 2007.3 (+179.8%) | 622.1 (-13.3%) | 995.0 (+38.7%) | 0.0 / 0.0 | 973.8 (+35.8%) |
+|  | (0.0, 0.0001) | 719.5 | 2051.1 (+185.1%) | 623.7 (-13.3%) | 1388.1 (+92.9%) | 0.0 / 0.0 | 1267.0 (+76.1%) |
+|  | (0.5, 0.15) | 741.6 | 2534.7 (+241.8%) | 640.0 (-13.7%) | 705.1 (-4.9%) | 240.6 / 15.2 | 727.1 (-1.9%) |
+|  | (0.5, 0.0001) | 744.2 | 2813.2 (+278.0%) | 641.9 (-13.7%) | 4939.2 (+563.7%) | 3532.7 / 0.0 | 779.0 (+4.7%) |
+| $\mathrm{Na}_{20}$ | (0.0, 0.15) | 1722.3 | 4025.1 (+133.7%) | 1559.3 (-9.5%) | 2310.2 (+34.1%) | 0.0 / 0.0 | 2156.7 (+25.2%) |
+|  | (0.0, 0.0001) | 1727.6 | 4104.6 (+137.6%) | 1563.3 (-9.5%) | 3188.8 (+84.6%) | 0.0 / 0.0 | 2711.8 (+57.0%) |
+|  | (0.5, 0.15) | 1782.7 | 4972.7 (+178.9%) | 1604.1 (-10.0%) | 1753.0 (-1.7%) | 439.4 / 39.1 | 1724.2 (-3.3%) |
+|  | (0.5, 0.0001) | 1790.0 | 5502.8 (+207.4%) | 1608.9 (-10.1%) | 2066.3 (+15.4%) | 19.7 / 0.0 | 578.7 (-67.7%) |
+| $\mathrm{Na}_{40}$ | (0.0, 0.15) | 3367.5 | 7027.0 (+108.7%) | 3119.1 (-7.4%) | 4384.5 (+30.2%) | 0.0 / 0.0 | 3995.4 (+18.65%) |
+|  | (0.0, 0.0001) | 3378.3 | 7158.3 (+111.9%) | 3127.0 (-7.4%) | 5991.0 (+77.3%) | 0.0 / 0.0 | 4891.0 (+44.8%) |
+|  | (0.5, 0.15) | 3491.2 | 8573.5 (+145.6%) | 3208.7 (-8.1%) | 3496.5 (+0.15%) | 674.3 / 83.0 | 3342.5 (-4.3%) |
+|  | (0.5, 0.0001) | 3508.6 | 9533.6 (+171.7%) | 3218.1 (-8.3%) | 5351.9 (+52.5%) | 133.7 / 0.1 | 3729.0 (+6.3%) |
+| $\mathrm{Na}_{92}$ | (0.0, 0.15) | 7080.8 | 11836.1 (+67.2%) | 6639.9 (-6.2%) | 8720.4 (+23.2%) | 0.0 / 0.0 | 8489.5 (+19.9%) |
+|  | (0.0, 0.0001) | 7098.9 | 11963.9 (+68.5%) | 6655.1 (-6.2%) | 11013.0 (+55.1%) | 0.0 / 0.0 | 10056.6 (+41.7%) |
+|  | (0.5, 0.15) | 7285.4 | 13378.4 (+83.6%) | 6811.2 (-6.5%) | 7488.8 (+2.8%) | 1036.8 / 130.8 | 7464.3 (+2.5%) |
+|  | (0.5, 0.0001) | 7309.4 | 13839.5 (+89.3%) | 6828.9 (-6.6%) | 4918.3 (-32.7%) | 1674.2 / 0.1 | 6862.2 (-6.1%) |
+
+Key zero-frequency findings:
+
+- At $\omega=0$ on KS densities with $\eta=0.15\,\mathrm{eV}$, `OF-SH-QHT` lies **+23.16% to +38.69%** above TDKS-ALDA across $\mathrm{Na}_8$–$\mathrm{Na}_{92}$ (e.g., $\mathrm{Na}_8$: `995.0` vs `717.4` $a_0^3$). With $\eta=0.0001\,\mathrm{eV}$, it lies **+55.14% to +92.92%** above TDKS-ALDA (e.g., $\mathrm{Na}_8$: `1388.1` vs `719.5` $a_0^3$). This is smaller than static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ (`+67.16%` to `+179.80%` at $\eta=0.15\,\mathrm{eV}$; `+68.53%` to `+185.06%` at $\eta=0.0001\,\mathrm{eV}$), but does **not** eliminate the static overestimation and is substantially worse than static $\mathrm{TF}+1\mathrm{vW}$ (`-6.23%` to `-13.28%` at $\eta=0.15\,\mathrm{eV}$; `-6.25%` to `-13.32%` at $\eta=0.0001\,\mathrm{eV}$).
+- Broadening sweep at $\omega=0$ on $\mathrm{Na}_8$ KS density (`OF-SH-QHT` $\operatorname{Re}\alpha$ in $a_0^3$, vs exact discrete $z=0$ Schur-complement limit `1388.181` $a_0^3$, $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ `2051.1` $a_0^3$, $\mathrm{TF}+1\mathrm{vW}$ `623.7` $a_0^3$, TDKS-ALDA `719.5` $a_0^3$): $\eta=0.15$: `995.0` (+38.69%), $\eta=0.05$: `1186.8` (+64.99%), $\eta=0.01$: `1332.2` (+85.15%), $\eta=0.001$: `1383.6` (+92.28%), $\eta=0.0001$: `1388.1` (+92.92%), $\eta=1e-06$: `1388.2` (+92.93%).
+- Domain-size check at $\omega=0$ on $\mathrm{Na}_8$ (`pad=28` $a_0$): at $\eta=0.15\,\mathrm{eV}$, `OF-SH-QHT` = `1038.6` vs TDKS-ALDA `749.9` $a_0^3$ (`+38.51%`); at $\eta=0.0001\,\mathrm{eV}$, `1452.9` vs `752.2` $a_0^3$ (`+93.16%`), confirming this discrepancy is not a box-size artifact.
+- At $\omega=0.5\,\mathrm{eV}$ and $\eta=0.15\,\mathrm{eV}$, `OF-SH-QHT` already exhibits large low-frequency dissipation ($\operatorname{Im}\alpha = 240.6$ vs $15.2\,a_0^3$ for $\mathrm{Na}_8$), and reducing $\eta$ to $0.0001\,\mathrm{eV}$ exposes sharp low-frequency continuum/box modes ($\mathrm{Na}_8$: `4939.2` vs `744.2` $a_0^3$, `+563.72%`; $\mathrm{Na}_{20}$: `+15.43%`; $\mathrm{Na}_{40}$: `+52.54%`; $\mathrm{Na}_{92}$: `-32.71%`). On purely orbital-free $\lambda_W=1.0$ densities at $\omega=0$, `OF-SH-QHT` is likewise `+18.65%` to `+35.75%` above TDKS-ALDA at $\eta=0.15\,\mathrm{eV}$ and `+41.66%` to `+76.08%` above at $\eta=0.0001\,\mathrm{eV}$.
+
+### 5.5 Model-Comparison Audit: Static $\mathrm{TF}+1\mathrm{vW}$ vs `OF-SH-QHT` (KS Densities, $\omega\in[0.5,6.0]\,\mathrm{eV}$, $\eta=0.15\,\mathrm{eV}$)
+
+| Cluster | Metric | TDKS-ALDA (eV) | Static $\mathrm{TF}+1\mathrm{vW}$ (eV, $\Delta$) | `OF-SH-QHT` (eV, $\Delta$) | Closer to TDKS-ALDA |
+|---|---|---:|---:|---:|---|
+| $\mathrm{Na}_{8}$ | Peak $\omega_{\mathrm{LSP}}$ | 2.70 | 2.85 (+0.15) | 2.95 (+0.25) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | FWHM | 0.25 | 0.25 (+0.00) | 1.75 (+1.50) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | Centroid $\langle\omega\rangle$ | 3.0762 | 3.2638 (+0.1876) | 3.3741 (+0.2979) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | RMS width $\sigma_\omega$ | 0.7640 | 0.7527 (-0.0113) | 0.9580 (+0.1940) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+| $\mathrm{Na}_{20}$ | Peak $\omega_{\mathrm{LSP}}$ | 2.65 | 2.85 (+0.20) | 3.15 (+0.50) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | FWHM | 0.65 | 0.30 (-0.35) | 1.50 (+0.85) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | Centroid $\langle\omega\rangle$ | 3.1530 | 3.2571 (+0.1041) | 3.3311 (+0.1781) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | RMS width $\sigma_\omega$ | 0.7589 | 0.7233 (-0.0356) | 0.8915 (+0.1326) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+| $\mathrm{Na}_{40}$ | Peak $\omega_{\mathrm{LSP}}$ | 3.05 | 2.80 (-0.25) | 3.10 (+0.05) | `OF-SH-QHT` |
+|  | FWHM | 0.75 | 0.85 (+0.10) | 1.10 (+0.35) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | Centroid $\langle\omega\rangle$ | 3.1903 | 3.2565 (+0.0662) | 3.3120 (+0.1217) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | RMS width $\sigma_\omega$ | 0.7428 | 0.7092 (-0.0336) | 0.8450 (+0.1022) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+| $\mathrm{Na}_{92}$ | Peak $\omega_{\mathrm{LSP}}$ | 3.00 | 3.05 (+0.05) | 3.20 (+0.20) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | FWHM | 0.50 | 0.25 (-0.25) | 0.35 (-0.15) | `OF-SH-QHT` |
+|  | Centroid $\langle\omega\rangle$ | 3.2614 | 3.3318 (+0.0704) | 3.3681 (+0.1067) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+|  | RMS width $\sigma_\omega$ | 0.6730 | 0.6380 (-0.0350) | 0.7583 (+0.0853) | Static $\mathrm{TF}+1\mathrm{vW}$ |
+
+**Count where static $\mathrm{TF}+1\mathrm{vW}$ is strictly closer to TDKS-ALDA than `OF-SH-QHT`:** centroid **4/4**, RMS width **4/4**, peak position **3/4** (`OF-SH-QHT` closer only on $\mathrm{Na}_{40}$), and FWHM **3/4** (`OF-SH-QHT` closer only on $\mathrm{Na}_{92}$). In particular, the `OF-SH-QHT` FWHMs differ strongly from TDKS-ALDA for the small clusters ($\mathrm{Na}_8$: `1.75` vs `0.25 eV`; $\mathrm{Na}_{20}$: `1.50` vs `0.65 eV`). Static $\mathrm{TF}+1\mathrm{vW}$ attains its narrower peaks without intrinsic Landau damping (solely from the discrete radial cavity spectrum plus external $\eta=0.15\,\mathrm{eV}$ broadening), whereas `OF-SH-QHT` introduces parameter-free intrinsic damping; nonetheless, on the present benchmark data `OF-SH-QHT` does **not** outperform static $\mathrm{TF}+1\mathrm{vW}$ on centroid, RMS width, or (for three of four clusters) peak position and FWHM, and systematically overestimates the small-cluster linewidths and all four RMS widths (`+0.085` to `+0.194 eV`).
+
 ---
 
 ## 6. Honest Scope and Limitations
@@ -265,7 +318,9 @@ To directly address the open finite-metal benchmark identified in `#7030`, we so
 This submission is strictly a **partial result** toward `PC-1946`:
 
 1. **Exactness domain:** `OF-SH-QHT` is exact at $q\to 0$ for all $\omega$, exact through $O(q^2)$ at $\omega=0$, $\omega\to\infty$, and $O(\omega^{-2})$, and exact for bulk plasmon dispersion through $O(q^4)$, while replacing the finite-$q$ Kohn-anomaly shifted continuum $[\omega_-(q),\omega_+(q)]$ by the local $q\to 0$ continuum $[0, q v_F]$. By Theorem 2, no finite-order Laplacian expansion can preserve passivity near $u=1$, so capturing exact finite-$q$ Landau-damping onset $q_c$ for $q\gtrsim 0.6 k_F$ remains open (a genuine two-point Yukawa/screened-kernel dynamic extension, cf. Sarcinella et al. 2021).
-2. **Cluster spectra:** `OF-SH-QHT` captures collective Mie resonance centroids, static/low-$\omega$ polarizabilities (within a few percent of TDKS-ALDA, eliminating the 2.5–3.7× blow-up of static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$), $f$-sum conservation, and smooth $1/R$-scaling Landau-damping envelopes **without fitted parameters**, but does not reproduce discrete single-particle shell fragmentation peaks of small clusters ($\mathrm{Na}_8, \mathrm{Na}_{20}$), and exhibits mild residual acoustic box-mode ripple when $\gamma_j = 0$ and $\eta$ is very small (while centroid and $\alpha(0.5\,\mathrm{eV})$ are stable to $<0.02\,\mathrm{eV}$ and $<1\%$ across `pad=18` vs `28`).
+2. **Cluster spectra and honest limitations:** On KS-LDA densities, `OF-SH-QHT` conserves the dipole $f$-sum rule without fitted parameters and produces a monotonically decreasing RMS width with cluster size ($0.958, 0.892, 0.845, 0.758\,\mathrm{eV}$), but two important quantitative failures must be stated explicitly:
+   - **Static ($\omega=0$) polarizability:** `OF-SH-QHT` does **not** match TDKS-ALDA static polarizabilities within a few percent and does **not** eliminate the static overestimation of $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$. At $\omega=0$ on KS densities (Section 5.4), `OF-SH-QHT` lies **+23.2% to +38.7%** above TDKS-ALDA with $\eta=0.15\,\mathrm{eV}$ broadening (e.g., $\mathrm{Na}_8$: $995.0$ vs $717.4\,a_0^3$) and **+55.1% to +92.9%** above with $\eta=0.0001\,\mathrm{eV}$ broadening (e.g., $\mathrm{Na}_8$: $1388.1$ vs $719.5\,a_0^3$; exact discrete $z=0$ Schur-complement limit $1388.2\,a_0^3$). This is smaller than static $\mathrm{TF}+\frac{1}{9}\mathrm{vW}$ ($+67.2\%$ to $+179.8\%$ at $\eta=0.15\,\mathrm{eV}$; $+68.5\%$ to $+185.1\%$ at $\eta=0.0001\,\mathrm{eV}$), but substantially worse than static $\mathrm{TF}+1\mathrm{vW}$ ($-6.2\%$ to $-13.3\%$). The closer agreement of $\operatorname{Re}\alpha(0.5\,\mathrm{eV})$ ($-4.9\%$ to $+2.8\%$ on KS densities; $-4.3\%$ to $+2.5\%$ on pure OF $\lambda_W=1.0$ densities) is **specific to $\omega=0.5\,\mathrm{eV}$ and $\eta=0.15\,\mathrm{eV}$** (at $\omega=0.5\,\mathrm{eV}, \eta=0.0001\,\mathrm{eV}$, errors range from $-32.7\%$ to $+563.7\%$, and at $\eta=0.15\,\mathrm{eV}$, $\operatorname{Im}\alpha(0.5\,\mathrm{eV})$ is already $240.6$ vs $15.2\,a_0^3$ for $\mathrm{Na}_8$).
+   - **Resonance positions and linewidths:** Across the four clusters ($\omega\in[0.5,6.0]\,\mathrm{eV}, \eta=0.15\,\mathrm{eV}$, KS densities; Section 5.5), static $\mathrm{TF}+1\mathrm{vW}$ is closer to TDKS-ALDA than `OF-SH-QHT` in **centroid** (4/4 clusters), **RMS width** (4/4 clusters), **peak position** (3/4 clusters: $\mathrm{Na}_8, \mathrm{Na}_{20}, \mathrm{Na}_{92}$; `OF-SH-QHT` closer only on $\mathrm{Na}_{40}$), and **FWHM** (3/4 clusters: $\mathrm{Na}_8, \mathrm{Na}_{20}, \mathrm{Na}_{40}$; `OF-SH-QHT` closer only on $\mathrm{Na}_{92}$). In particular, the `OF-SH-QHT` FWHMs differ strongly from TDKS-ALDA for the small clusters ($\mathrm{Na}_8$: $1.75$ vs $0.25\,\mathrm{eV}$; $\mathrm{Na}_{20}$: $1.50$ vs $0.65\,\mathrm{eV}$), and its RMS widths sit $0.085$–$0.194\,\mathrm{eV}$ above TDKS-ALDA. Accordingly, conclusions about finite-cluster resonance positions and linewidths are restricted to reporting these benchmark discrepancies: we do **not** claim accurate small-cluster resonance positions or linewidths or superiority over static $\mathrm{TF}+1\mathrm{vW}$ on those metrics. Discrete single-particle shell fragmentation peaks of small clusters ($\mathrm{Na}_8, \mathrm{Na}_{20}$) are not captured, and residual acoustic box-mode ripple persists when $\gamma_j = 0$ and $\eta$ is very small (while centroid and $\operatorname{Re}\alpha(0.5\,\mathrm{eV}, \eta=0.15\,\mathrm{eV})$ are stable to $<0.02\,\mathrm{eV}$ and $<1\%$ across `pad=18` vs `28`).
 3. **Material scope:** Calculations treat free-electron spherical jellium sodium ($r_s=4\,a_0$); noble-metal $d$-band screening, interband absorption, phonon/disorder damping, atomistic ionic structure, and nonlinear dynamics are not included.
 4. **Source access:** `doi:10.1021/acs.jctc.5c00592` (Zhang & Huang 2025) is closed-access; only its public PubMed abstract (`PMID:40393951`) was read. No claim is made about equations inside its paywalled full text.
 

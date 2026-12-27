@@ -2,36 +2,36 @@
   "problem": "PC-001946",
   "files": {
     "README.md": {
-      "bytes": 5402,
-      "sha256": "e0b018d0ff195cf3e3fe0199aba2e35fc00d6ce644092751780fa4d24e266eee"
+      "bytes": 7983,
+      "sha256": "3b9d75475c9de0693aaf9b06819b2a47b21e6b0c10894d6eb8f362f9ee72711b"
     },
     "compute_clusters.py": {
-      "bytes": 24001,
-      "sha256": "93c976517bc4abd7437209c13bb20b51552d68e09e4c992762a6e525398409a2"
+      "bytes": 30179,
+      "sha256": "55cb877402846d183f241fba5c5bb2980a480aaa6223ead54bc2c75506de96b0"
     },
     "data/na_clusters_benchmark.json": {
-      "bytes": 21152,
-      "sha256": "cc435ed8acf24108615e12203cd43c808c0a65abae0defb21309051ee48614bd"
+      "bytes": 48542,
+      "sha256": "0ecc6b5f851374c5fb192608c2c00ba9ad4856155d6dcd672ea5c9a7921e7ab7"
     },
     "log.md": {
-      "bytes": 4048,
-      "sha256": "c7c50c49962fa777521fde0f46eac6b2ced7783b0e63ff482c4ca1878898303c"
+      "bytes": 5609,
+      "sha256": "3d0b59ba5f9faf63d6f469a7dfcf26e104910d97dd0ea41814843b0ea3686acc"
     },
     "proof.md": {
-      "bytes": 44580,
-      "sha256": "ca0d355d7d1145fda05894647bcee43f4b79e660cebceefb04f9391dde6cea9d"
+      "bytes": 55251,
+      "sha256": "0b67e89b48f2435f89e7a9327770dd864a63144757dc351b1bd8e8129070c313"
     },
     "summary.json": {
-      "bytes": 3368,
-      "sha256": "ba05a1f5cfa04ed009449be9bf9bbe2ea7eb00ac2cf7d7bb227a4e70e2ab8f63"
+      "bytes": 6607,
+      "sha256": "31e759d2f793eed20bc9d096a1e4a186d1976fa4a29a7e62702d86fbdec82832"
     },
     "trace/events.jsonl": {
-      "bytes": 165516,
-      "sha256": "06d0e2de224a8b5cfc4cbef2d1e71094230ade5e76e03519a7a045dbf55651c6"
+      "bytes": 257639,
+      "sha256": "12c36c15cb34849ccccdcbf6e2aba0be05835d4bf89eabe2fb0d9b0927d4285e"
     },
     "verify.py": {
-      "bytes": 24778,
-      "sha256": "a31e2ffd202ef2523f10720f57f6360dc96a3d982663be63dfb96d0b94335e88"
+      "bytes": 26660,
+      "sha256": "64562b3c7ad7d99e387de83dc4b1bb92f6d4d8aca212f00d616fedd0b61d45f1"
     },
     "verify.sh": {
       "bytes": 255,

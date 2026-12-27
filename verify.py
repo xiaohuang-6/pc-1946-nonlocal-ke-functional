@@ -445,7 +445,17 @@ def verify_theorem4():
         assert_close(m_of8[k], ref_of8[k], 1e-3, f"Na_8 OF_SH_QHT {k}")
     assert schur8 >= -1e-7, f"Na_8 Schur PSD violated: {schur8}"
 
+    # Live omega=0.0 eV polarizability check on Na_8 at eta=0.15 and 0.0001 eV
+    for eta_a, eta_lbl in ((0.15, "0p15"), (0.0001, "0p0001")):
+        a0_rpa = cc.solve_rpa_alda(r, dr, n_ks, vks, occs, np.array([0.0]), eta_a)[0].real
+        a0_of, _ = cc.solve_of_models(r, dr, n_ks, np.array([0.0]), eta_a, M=24, models=("TF_1/9vW", "TF_1vW", "OF_SH_QHT"))
+        aud8 = data["clusters"]["Na_8"]["zero_frequency_and_broadening_audit"][f"omega_0p0_eta_{eta_lbl}"]
+        assert_close(float(a0_rpa), aud8["TDKS_ALDA_ref"]["alpha_re_a03"], 1e-2, f"Na_8 w=0 eta={eta_a} TDKS")
+        for mn in ("TF_1/9vW", "TF_1vW", "OF_SH_QHT"):
+            assert_close(float(a0_of[mn][0].real), aud8["KS_density_models"][mn]["alpha_re_a03"], 1e-2, f"Na_8 w=0 eta={eta_a} {mn}")
+
     # Verify global physical invariants across all 4 clusters
+    cmp_counts = {"peak_eV": 0, "fwhm_eV": 0, "centroid_eV": 0, "rms_width_eV": 0}
     for name, c in data["clusters"].items():
         Ne = c["Ne"]
         assert c["ks_scf_err"] < 1e-10
@@ -462,13 +472,26 @@ def verify_theorem4():
                 assert info["schur_min"] >= -1e-7, f"{name} {lk} schur={info['schur_min']}"
             elif lk == "lam_0_4":
                 assert info["schur_min"] >= -1e-5, f"{name} {lk} schur={info['schur_min']}"
-        # Static alpha(0.5 eV) accuracy of OF_SH_QHT vs TDKS-ALDA (<10%)
+        # Finite-frequency Re(alpha(0.5 eV, eta=0.15 eV)) agreement (specific to omega=0.5 eV, eta=0.15 eV)
         a_ref = c["TDKS_ALDA_ref"]["alpha_0p5_a03"]
         a_of = c["KS_density_models"]["OF_SH_QHT"]["alpha_0p5_a03"]
-        assert abs(a_of - a_ref) / a_ref < 0.10, f"{name} alpha(0.5) err too large"
-        # OF_SH_QHT beats static TF_1/9vW on alpha(0.5 eV) for every cluster
-        a_19 = c["KS_density_models"]["TF_1/9vW"]["alpha_0p5_a03"]
-        assert abs(a_of - a_ref) < abs(a_19 - a_ref), f"{name} did not beat TF_1/9vW"
+        assert abs(a_of - a_ref) / a_ref < 0.06, f"{name} alpha(0.5, eta=0.15) err too large"
+        # Zero-frequency (omega=0) audit bounds: OF-SH-QHT significantly overestimates TDKS-ALDA
+        p0_15 = c["zero_frequency_and_broadening_audit"]["omega_0p0_eta_0p15"]
+        p0_tiny = c["zero_frequency_and_broadening_audit"]["omega_0p0_eta_0p0001"]
+        e0_15 = p0_15["KS_density_models"]["OF_SH_QHT"]["rel_err_pct_vs_TDKS"]
+        e0_tiny = p0_tiny["KS_density_models"]["OF_SH_QHT"]["rel_err_pct_vs_TDKS"]
+        assert 22.0 <= e0_15 <= 40.0, f"{name} w=0 eta=0.15 err={e0_15}"
+        assert 54.0 <= e0_tiny <= 94.0, f"{name} w=0 eta=0.0001 err={e0_tiny}"
+        # Track where static TF+1vW is closer to TDKS-ALDA than OF-SH-QHT
+        ref_m = c["TDKS_ALDA_ref"]
+        tf1_m = c["KS_density_models"]["TF_1vW"]
+        of_m = c["KS_density_models"]["OF_SH_QHT"]
+        for mk in cmp_counts:
+            if abs(tf1_m[mk] - ref_m[mk]) < abs(of_m[mk] - ref_m[mk]):
+                cmp_counts[mk] += 1
+    assert cmp_counts == {"peak_eV": 3, "fwhm_eV": 3, "centroid_eV": 4, "rms_width_eV": 4}, f"unexpected cmp_counts={cmp_counts}"
+    assert data["TF_1vW_vs_OF_SH_comparison"]["counts_TF_1vW_closer"] == cmp_counts
 
     # Live SVD orthogonal-complement PSD check on Na_8 OF_gs(1/9) (immune to naive G^T G cancellation!)
     H0_8 = cc.build_coulomb_l0_matrix(r, dr)
@@ -519,8 +542,8 @@ def verify_theorem4():
     assert summary["claim"] == "partial result"
     assert summary["clusters"]["Na_20"]["OF_SH_QHT_alpha_0p5"] == data["clusters"]["Na_20"]["KS_density_models"]["OF_SH_QHT"]["alpha_0p5_a03"]
 
-    print(f"[T4 PASS] Na_8 live re-solve exact; 4/4 clusters (Na_8..Na_92) f-sum/Schur/OF-GS/alpha(0.5) PASS; "
-          f"pad=18/28 & M=24/48 PASS")
+    print(f"[T4 PASS] Na_8 live re-solve exact (incl. w=0 at eta=0.15,1e-4); 4/4 clusters f-sum/Schur/OF-GS/"
+          f"w=0_audit/TF+1vW_cmp PASS (TF+1vW closer: peak 3/4, FWHM 3/4, centroid 4/4, RMS 4/4); pad=18/28 & M=24/48 PASS")
 
 
 def verify_manifest():

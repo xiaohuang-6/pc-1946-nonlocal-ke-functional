@@ -435,12 +435,43 @@ def bulk_plasmon_table():
             "wp_bulk_eV": round(float(wp * HA_EV), 6), "rows": rows}
 
 
+def polarizability_audit_entry(alpha_ref, alpha_models, alpha_of10):
+    ar = float(alpha_ref.real)
+    ks_out = {}
+    for name, aval in alpha_models.items():
+        vr = float(aval.real)
+        vi = float(aval.imag)
+        ks_out[name] = {
+            "alpha_re_a03": round(vr, 3),
+            "alpha_im_a03": round(vi, 3),
+            "rel_err_pct_vs_TDKS": round((vr - ar) / ar * 100.0, 2),
+            "ratio_vs_TDKS": round(vr / ar, 4),
+        }
+    v10r = float(alpha_of10.real)
+    v10i = float(alpha_of10.imag)
+    return {
+        "TDKS_ALDA_ref": {
+            "alpha_re_a03": round(ar, 3),
+            "alpha_im_a03": round(float(alpha_ref.imag), 3),
+        },
+        "KS_density_models": ks_out,
+        "pure_OF_gs_1_0": {
+            "alpha_re_a03": round(v10r, 3),
+            "alpha_im_a03": round(v10i, 3),
+            "rel_err_pct_vs_TDKS": round((v10r - ar) / ar * 100.0, 2),
+            "ratio_vs_TDKS": round(v10r / ar, 4),
+        },
+    }
+
+
 def main():
     omegas_ev = np.linspace(0.5, 6.0, 111)
+    omegas_audit = np.array([0.0, 0.5])
     eta_ev = 0.15
     data = {"eta_broad_eV": eta_ev, "omega_range_eV": [0.5, 6.0], "n_omega": 111,
-            "rs_a0": RS_NA, "clusters": {}, "box_convergence": {}, "stieltjes_M_convergence": {},
-            "bulk_plasmon": bulk_plasmon_table()}
+            "rs_a0": RS_NA, "clusters": {}, "TF_1vW_vs_OF_SH_comparison": {},
+            "revision_1_diagnostics": {}, "box_convergence": {},
+            "stieltjes_M_convergence": {}, "bulk_plasmon": bulk_plasmon_table()}
 
     for Ne, shells in CLUSTERS:
         dr_t = 0.16 if Ne <= 40 else 0.18
@@ -456,6 +487,17 @@ def main():
         of_g19, schur_19 = solve_of_models(r, dr, n_of19, omegas_ev, eta_ev, M=24, models=("OF_SH_QHT",))
         of_g04, schur_04 = solve_of_models(r, dr, n_of04, omegas_ev, eta_ev, M=24, models=("OF_SH_QHT",))
         of_g10, schur_10 = solve_of_models(r, dr, n_of10, omegas_ev, eta_ev, M=24, models=("OF_SH_QHT",))
+
+        # Zero-frequency (omega=0) and finite-frequency (omega=0.5 eV) broadening audit
+        pol_audit = {}
+        for eta_a, eta_lbl in ((0.15, "0p15"), (0.0001, "0p0001")):
+            a_aud = solve_rpa_alda(r, dr, n_ks, vks, occs, omegas_audit, eta_a)
+            of_aud, _ = solve_of_models(r, dr, n_ks, omegas_audit, eta_a, M=24)
+            of10_aud, _ = solve_of_models(r, dr, n_of10, omegas_audit, eta_a, M=24, models=("OF_SH_QHT",))
+            for iw, w_lbl in ((0, "0p0"), (1, "0p5")):
+                pol_audit[f"omega_{w_lbl}_eta_{eta_lbl}"] = polarizability_audit_entry(
+                    a_aud[iw], {k: v[iw] for k, v in of_aud.items()}, of10_aud["OF_SH_QHT"][iw]
+                )
 
         kF_bulk = (3.0 * np.pi ** 2 * 3.0 / (4.0 * np.pi * RS_NA ** 3)) ** (1.0 / 3.0)
         entry = {
@@ -476,15 +518,94 @@ def main():
                 "OF_gs_0_4": spectrum_metrics(omegas_ev, of_g04["OF_SH_QHT"]),
                 "OF_gs_1_0": spectrum_metrics(omegas_ev, of_g10["OF_SH_QHT"]),
             },
+            "zero_frequency_and_broadening_audit": pol_audit,
         }
         data["clusters"][f"Na_{Ne}"] = entry
+        p0_15 = pol_audit["omega_0p0_eta_0p15"]
+        p0_tiny = pol_audit["omega_0p0_eta_0p0001"]
         print(f"Done Na_{Ne}: R={R:.2f} a0, vF/R={entry['vF_over_R_eV']:.3f} eV, "
               f"TDKS peak={entry['TDKS_ALDA_ref']['peak_eV']:.2f} <w>={entry['TDKS_ALDA_ref']['centroid_eV']:.2f} | "
               f"OF_SH(KS) peak={entry['KS_density_models']['OF_SH_QHT']['peak_eV']:.2f} "
               f"FWHM={entry['KS_density_models']['OF_SH_QHT']['fwhm_eV']:.2f} "
-              f"a0.5={entry['KS_density_models']['OF_SH_QHT']['alpha_0p5_a03']:.1f} "
+              f"a0.5(0.15)={entry['KS_density_models']['OF_SH_QHT']['alpha_0p5_a03']:.1f} "
               f"(ref {entry['TDKS_ALDA_ref']['alpha_0p5_a03']:.1f}) | "
-              f"OF_gs(0.4) gj={gj04:.1e} peak={entry['pure_OF_SH_QHT']['OF_gs_0_4']['peak_eV']:.2f}")
+              f"a0(0.15)={p0_15['KS_density_models']['OF_SH_QHT']['alpha_re_a03']:.1f} "
+              f"(ref {p0_15['TDKS_ALDA_ref']['alpha_re_a03']:.1f}, {p0_15['KS_density_models']['OF_SH_QHT']['rel_err_pct_vs_TDKS']:+.2f}%) | "
+              f"a0(1e-4)={p0_tiny['KS_density_models']['OF_SH_QHT']['alpha_re_a03']:.1f} "
+              f"(ref {p0_tiny['TDKS_ALDA_ref']['alpha_re_a03']:.1f}, {p0_tiny['KS_density_models']['OF_SH_QHT']['rel_err_pct_vs_TDKS']:+.2f}%)")
+
+    # Explicit model comparison: static TF+1vW vs OF-SH-QHT against TDKS-ALDA (KS densities)
+    cmp_metrics = ("peak_eV", "fwhm_eV", "centroid_eV", "rms_width_eV")
+    counts = {mk: 0 for mk in cmp_metrics}
+    for cname in ("Na_8", "Na_20", "Na_40", "Na_92"):
+        c = data["clusters"][cname]
+        ref = c["TDKS_ALDA_ref"]
+        tf1 = c["KS_density_models"]["TF_1vW"]
+        of = c["KS_density_models"]["OF_SH_QHT"]
+        row = {}
+        for mk in cmp_metrics:
+            e_tf1 = tf1[mk] - ref[mk]
+            e_of = of[mk] - ref[mk]
+            closer = "TF_1vW" if abs(e_tf1) < abs(e_of) else ("OF_SH_QHT" if abs(e_of) < abs(e_tf1) else "tie")
+            if closer == "TF_1vW":
+                counts[mk] += 1
+            row[mk] = {
+                "TDKS_ALDA": ref[mk],
+                "TF_1vW": tf1[mk],
+                "OF_SH_QHT": of[mk],
+                "err_TF_1vW": round(e_tf1, 4),
+                "err_OF_SH_QHT": round(e_of, 4),
+                "closer": closer,
+            }
+        data["TF_1vW_vs_OF_SH_comparison"][cname] = row
+    data["TF_1vW_vs_OF_SH_comparison"]["counts_TF_1vW_closer"] = counts
+
+    # Additional omega=0 broadening & box-size diagnostics on Na_8 (KS density)
+    r8, dr8, n8, _, vks8, occs8, _, _, _ = solve_ks_jellium(8, CLUSTERS[0][1], pad=18.0, dr_target=0.16)
+    eta_scan = {}
+    for eta_s in (0.15, 0.05, 0.01, 0.001, 0.0001, 1e-6):
+        ar8 = solve_rpa_alda(r8, dr8, n8, vks8, occs8, np.array([0.0]), eta_s)[0].real
+        om8, _ = solve_of_models(r8, dr8, n8, np.array([0.0]), eta_s, M=24, models=("TF_1/9vW", "TF_1vW", "OF_SH_QHT"))
+        eta_scan[f"{eta_s:g}"] = {
+            "TDKS_ALDA": round(float(ar8), 3),
+            "TF_1_9vW": round(float(om8["TF_1/9vW"][0].real), 3),
+            "TF_1vW": round(float(om8["TF_1vW"][0].real), 3),
+            "OF_SH_QHT": round(float(om8["OF_SH_QHT"][0].real), 3),
+            "OF_SH_QHT_rel_err_pct": round(float((om8["OF_SH_QHT"][0].real - ar8) / ar8 * 100.0), 2),
+        }
+    r8b, dr8b, n8b, _, vks8b, occs8b, _, _, _ = solve_ks_jellium(8, CLUSTERS[0][1], pad=28.0, dr_target=0.16)
+    pad28_w0 = {}
+    for eta_s, eta_lbl in ((0.15, "0p15"), (0.0001, "0p0001")):
+        ar8b = solve_rpa_alda(r8b, dr8b, n8b, vks8b, occs8b, np.array([0.0]), eta_s)[0].real
+        om8b, _ = solve_of_models(r8b, dr8b, n8b, np.array([0.0]), eta_s, M=24, models=("OF_SH_QHT",))
+        pad28_w0[f"eta_{eta_lbl}"] = {
+            "TDKS_ALDA": round(float(ar8b), 3),
+            "OF_SH_QHT": round(float(om8b["OF_SH_QHT"][0].real), 3),
+            "rel_err_pct": round(float((om8b["OF_SH_QHT"][0].real - ar8b) / ar8b * 100.0), 2),
+        }
+    # Exact z=0 Schur-complement static limit on Na_8 KS density
+    ns8 = np.maximum(n8, 1e-24)
+    vF8 = (3.0 * np.pi ** 2 * ns8) ** (1.0 / 3.0)
+    sqn8 = np.sqrt(ns8)
+    L0_8 = build_weighted_lap_l1(r8, dr8, ns8)
+    evL8, UL8 = np.linalg.eigh(L0_8)
+    S0_8 = (sqn8[:, None] * ((UL8 / np.maximum(evL8, 1e-30)) @ UL8.T)) * sqn8[None, :]
+    rc8, rr8 = r8[:, None], r8[None, :]
+    K_psi8 = (4.0 * np.pi / 3.0) * (np.minimum(rc8, rr8) / np.maximum(rc8, rr8) ** 2) * (rc8 * rr8 * dr8) + np.diag(fxc_pz(n8))
+    K_rho8 = (sqn8[:, None] * K_psi8) * sqn8[None, :]
+    v_rho8 = sqn8 * r8 * r8 * np.sqrt(dr8)
+    FW8, GG8, C8 = build_exact_discrete_DW_G(r8, dr8, ns8, vF8)
+    evG8, UG8 = np.linalg.eigh(GG8)
+    UC8 = UG8.T @ C8
+    schur8_z0 = FW8 - UC8.T @ (UC8 / np.maximum(evG8, 1e-28)[:, None])
+    FT_z0_8 = np.diag(vF8 ** 2 / 3.0) + (1.0 / 9.0) * FW8 + (8.0 / 9.0) * schur8_z0
+    rho8_z0 = np.linalg.solve(-FT_z0_8 - K_rho8, v_rho8)
+    alpha8_z0_exact = float(-(4.0 * np.pi / 3.0) * np.dot(v_rho8, rho8_z0))
+    data["revision_1_diagnostics"] = {
+        "Na_8_omega0_eta_scan": eta_scan,
+        "Na_8_omega0_pad28": pad28_w0,
+        "Na_8_OF_SH_exact_z0_schur_a03": round(alpha8_z0_exact, 3),
+    }
 
     # Box-size convergence on Na_20 and Na_40: pad = 18 vs 28 a_0
     for Ne, shells in CLUSTERS[1:3]:

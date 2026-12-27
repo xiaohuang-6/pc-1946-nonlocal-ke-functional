@@ -51,7 +51,23 @@
       "OF_SH_QHT_fsum": 7.4958,
       "TF_1_9vW_alpha_0p5": 2534.747,
       "OF_gs_1_0_alpha_0p5": 727.094,
-      "OF_gs_1_0_centroid_eV": 3.3165
+      "OF_gs_1_0_centroid_eV": 3.3165,
+      "TDKS_fwhm_eV": 0.25,
+      "TDKS_rms_width_eV": 0.764,
+      "OF_SH_QHT_rms_width_eV": 0.958,
+      "TF_1vW_peak_eV": 2.85,
+      "TF_1vW_fwhm_eV": 0.25,
+      "TF_1vW_centroid_eV": 3.2638,
+      "TF_1vW_rms_width_eV": 0.7527,
+      "TDKS_alpha_0_eta0p15": 717.404,
+      "OF_SH_QHT_alpha_0_eta0p15": 994.996,
+      "OF_SH_QHT_alpha_0_eta0p15_err_pct": 38.69,
+      "TF_1_9vW_alpha_0_eta0p15": 2007.279,
+      "TF_1vW_alpha_0_eta0p15": 622.132,
+      "TDKS_alpha_0_eta0p0001": 719.537,
+      "OF_SH_QHT_alpha_0_eta0p0001": 1388.123,
+      "OF_SH_QHT_alpha_0_eta0p0001_err_pct": 92.92,
+      "OF_SH_QHT_alpha_0p5_eta0p0001_err_pct": 563.72
     },
     "Na_20": {
       "Ne": 20,
@@ -68,7 +84,23 @@
       "OF_SH_QHT_fsum": 18.9065,
       "TF_1_9vW_alpha_0p5": 4972.664,
       "OF_gs_1_0_alpha_0p5": 1724.199,
-      "OF_gs_1_0_centroid_eV": 3.3407
+      "OF_gs_1_0_centroid_eV": 3.3407,
+      "TDKS_fwhm_eV": 0.65,
+      "TDKS_rms_width_eV": 0.7589,
+      "OF_SH_QHT_rms_width_eV": 0.8915,
+      "TF_1vW_peak_eV": 2.85,
+      "TF_1vW_fwhm_eV": 0.3,
+      "TF_1vW_centroid_eV": 3.2571,
+      "TF_1vW_rms_width_eV": 0.7233,
+      "TDKS_alpha_0_eta0p15": 1722.263,
+      "OF_SH_QHT_alpha_0_eta0p15": 2310.183,
+      "OF_SH_QHT_alpha_0_eta0p15_err_pct": 34.14,
+      "TF_1_9vW_alpha_0_eta0p15": 4025.143,
+      "TF_1vW_alpha_0_eta0p15": 1559.312,
+      "TDKS_alpha_0_eta0p0001": 1727.572,
+      "OF_SH_QHT_alpha_0_eta0p0001": 3188.806,
+      "OF_SH_QHT_alpha_0_eta0p0001_err_pct": 84.58,
+      "OF_SH_QHT_alpha_0p5_eta0p0001_err_pct": 15.43
     },
     "Na_40": {
       "Ne": 40,
@@ -85,7 +117,23 @@
       "OF_SH_QHT_fsum": 37.9701,
       "TF_1_9vW_alpha_0p5": 8573.466,
       "OF_gs_1_0_alpha_0p5": 3342.496,
-      "OF_gs_1_0_centroid_eV": 3.35
+      "OF_gs_1_0_centroid_eV": 3.35,
+      "TDKS_fwhm_eV": 0.75,
+      "TDKS_rms_width_eV": 0.7428,
+      "OF_SH_QHT_rms_width_eV": 0.845,
+      "TF_1vW_peak_eV": 2.8,
+      "TF_1vW_fwhm_eV": 0.85,
+      "TF_1vW_centroid_eV": 3.2565,
+      "TF_1vW_rms_width_eV": 0.7092,
+      "TDKS_alpha_0_eta0p15": 3367.507,
+      "OF_SH_QHT_alpha_0_eta0p15": 4384.47,
+      "OF_SH_QHT_alpha_0_eta0p15_err_pct": 30.2,
+      "TF_1_9vW_alpha_0_eta0p15": 7027.001,
+      "TF_1vW_alpha_0_eta0p15": 3119.057,
+      "TDKS_alpha_0_eta0p0001": 3378.301,
+      "OF_SH_QHT_alpha_0_eta0p0001": 5991.041,
+      "OF_SH_QHT_alpha_0_eta0p0001_err_pct": 77.34,
+      "OF_SH_QHT_alpha_0p5_eta0p0001_err_pct": 52.54
     },
     "Na_92": {
       "Ne": 92,
@@ -102,7 +150,51 @@
       "OF_SH_QHT_fsum": 87.2558,
       "TF_1_9vW_alpha_0p5": 13378.382,
       "OF_gs_1_0_alpha_0p5": 7464.276,
-      "OF_gs_1_0_centroid_eV": 3.3586
+      "OF_gs_1_0_centroid_eV": 3.3586,
+      "TDKS_fwhm_eV": 0.5,
+      "TDKS_rms_width_eV": 0.673,
+      "OF_SH_QHT_rms_width_eV": 0.7583,
+      "TF_1vW_peak_eV": 3.05,
+      "TF_1vW_fwhm_eV": 0.25,
+      "TF_1vW_centroid_eV": 3.3318,
+      "TF_1vW_rms_width_eV": 0.638,
+      "TDKS_alpha_0_eta0p15": 7080.807,
+      "OF_SH_QHT_alpha_0_eta0p15": 8720.416,
+      "OF_SH_QHT_alpha_0_eta0p15_err_pct": 23.16,
+      "TF_1_9vW_alpha_0_eta0p15": 11836.135,
+      "TF_1vW_alpha_0_eta0p15": 6639.87,
+      "TDKS_alpha_0_eta0p0001": 7098.882,
+      "OF_SH_QHT_alpha_0_eta0p0001": 11012.982,
+      "OF_SH_QHT_alpha_0_eta0p0001_err_pct": 55.14,
+      "OF_SH_QHT_alpha_0p5_eta0p0001_err_pct": -32.71
     }
+  },
+  "revision_1_audit": {
+    "omega_0_eta_0p15_err_pct_range": [
+      23.16,
+      38.69
+    ],
+    "omega_0_eta_0p0001_err_pct_range": [
+      55.14,
+      92.92
+    ],
+    "alpha_0p5_agreement_scope": "specific to omega=0.5 eV and eta=0.15 eV broadening",
+    "counts_TF_1vW_closer_than_OF_SH_QHT": {
+      "peak_eV": 3,
+      "fwhm_eV": 3,
+      "centroid_eV": 4,
+      "rms_width_eV": 4
+    },
+    "small_cluster_fwhm_eV": {
+      "Na_8": {
+        "OF_SH_QHT": 1.75,
+        "TDKS_ALDA": 0.25
+      },
+      "Na_20": {
+        "OF_SH_QHT": 1.5,
+        "TDKS_ALDA": 0.65
+      }
+    },
+    "Na_8_OF_SH_exact_z0_schur_a03": 1388.181
   }
 }
